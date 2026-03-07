@@ -21,6 +21,7 @@ export default function Home() {
   const [state, setState] = useState<AppState | null>(null);
   const [dreamImages, setDreamImages] = useState<string[]>([]);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [showResetSeedConfirm, setShowResetSeedConfirm] = useState(false);
   const [showFruitNotif, setShowFruitNotif] = useState<string | null>(null);
 
   // Load state and dream images
@@ -117,6 +118,21 @@ export default function Home() {
     setShowResetConfirm(false);
   }, []);
 
+  const handleResetToSeed = useCallback(() => {
+    setState((prev) => prev ? {
+      ...prev,
+      points: 0,
+      treeStage: 0,
+      fruits: [],
+      consecutiveDays: 0,
+      totalDaysCompleted: 0,
+      habits: prev.habits.map((h) => ({ ...h, completed: false })),
+      meals: [],
+      streakStartDate: new Date().toISOString(),
+    } : prev);
+    setShowResetSeedConfirm(false);
+  }, []);
+
   const updateGoals = useCallback((goals: AppState['physicalGoals']) => {
     setState((prev) => prev ? { ...prev, physicalGoals: goals } : prev);
   }, []);
@@ -140,13 +156,12 @@ export default function Home() {
   const stageIndex = TREE_STAGES.indexOf(currentStageConfig);
   const dailyProtein = state.meals.reduce((s, m) => s + m.protein, 0);
   const completedHabits = state.habits.filter((h) => h.completed).length;
-  const allDone = completedHabits === state.habits.length;
+  const allDone = completedHabits === state.habits.length && state.habits.length > 0;
 
   return (
     <main className="relative min-h-screen w-full overflow-x-hidden" style={{
-      background: 'radial-gradient(ellipse at 50% 0%, #0d2e1f 0%, #071c14 60%, #050f0a 100%)',
+      background: 'radial-gradient(ellipse at 50% 10%, #0d2e1f 0%, #071c14 55%, #040e09 100%)',
     }}>
-      {/* Background particles */}
       <Particles />
 
       {/* Ambient light top */}
@@ -165,6 +180,45 @@ export default function Home() {
           >
             <span className="text-xl">🍎</span>
             Fruto conquistado: <strong>{showFruitNotif}</strong>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Reset to seed modal */}
+      <AnimatePresence>
+        {showResetSeedConfirm && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            style={{ background: 'rgba(5, 15, 10, 0.88)', backdropFilter: 'blur(8px)' }}
+          >
+            <motion.div
+              initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, y: 20 }}
+              className="p-6 rounded-2xl max-w-xs w-full flex flex-col gap-4 text-center border border-red-900/40"
+              style={{ background: '#0a1f16' }}
+            >
+              <div className="text-3xl">🌱</div>
+              <h3 className="font-playfair text-lg text-[#DDEFE2]">Voltar à Semente?</h3>
+              <p className="text-xs text-[#81C784] opacity-70 leading-relaxed">
+                Isso irá zerar seus pontos, frutos, sequência e histórico.<br />
+                Seus hábitos e metas físicas serão mantidos.<br /><br />
+                <span className="text-red-400/80">Esta ação não pode ser desfeita.</span>
+              </p>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowResetSeedConfirm(false)}
+                  className="flex-1 py-2 rounded-xl border border-[#2E7D32]/40 text-[#81C784] text-sm hover:bg-[#1B5E20]/20 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={handleResetToSeed}
+                  className="flex-1 py-2 rounded-xl bg-gradient-to-r from-red-900/60 to-red-800/60 text-red-200 text-sm border border-red-900/50 hover:opacity-90 transition-opacity"
+                >
+                  Recomeçar
+                </button>
+              </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -211,99 +265,86 @@ export default function Home() {
       </AnimatePresence>
 
       {/* Content */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 py-8">
+      <div className="relative z-10 w-full max-w-[1600px] mx-auto px-4 py-6">
 
         {/* ── Header ── */}
-        <header className="flex items-center justify-between mb-8">
+        <header className="flex items-center justify-between mb-4">
           <div>
-            <h1 className="font-playfair text-2xl md:text-3xl text-[#DDEFE2]"
+            <h1 className="font-playfair text-xl md:text-2xl text-[#DDEFE2]"
               style={{ textShadow: '0 0 30px rgba(129,199,132,0.3)' }}>
               A Árvore da Minha Vida
             </h1>
-            <p className="text-xs text-[#81C784] opacity-60 mt-0.5 tracking-widest uppercase">
+            <p className="text-[10px] text-[#81C784] opacity-50 mt-0.5 tracking-widest uppercase">
               {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
             </p>
           </div>
-
-          <div className="flex items-center gap-3">
-            {/* Daily completion badge */}
+          <div className="flex items-center gap-2">
             {allDone && (
               <motion.div
                 initial={{ scale: 0 }} animate={{ scale: 1 }}
-                className="px-3 py-1.5 rounded-full text-xs font-medium text-[#D4AF37] border border-[#D4AF37]/30 bg-[#D4AF37]/10"
-                style={{ boxShadow: '0 0 15px rgba(212,175,55,0.2)' }}
+                className="px-3 py-1 rounded-full text-xs font-medium text-[#D4AF37] border border-[#D4AF37]/30 bg-[#D4AF37]/10"
               >
                 Dia completo ✓
               </motion.div>
             )}
-
-            {/* Streak */}
             {state.consecutiveDays > 0 && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border border-[#2E7D32]/40 bg-[#0F3D2E]/60 text-[#81C784]">
-                <Leaf size={12} />
-                {state.consecutiveDays} dias
+              <div className="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs border border-[#2E7D32]/40 bg-[#0F3D2E]/60 text-[#81C784]">
+                <Leaf size={11} />{state.consecutiveDays}d
               </div>
             )}
-
-            {/* Reset day button */}
-            <button
-              onClick={() => setShowResetConfirm(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border border-[#2E7D32]/30 text-[#81C784] hover:bg-[#1B5E20]/20 transition-colors"
-            >
-              <RefreshCw size={12} />
-              Novo dia
-            </button>
           </div>
         </header>
 
-        {/* ── Quotes banner ── */}
-        <div className="mb-8 border-y border-[#2E7D32]/20 py-3">
+        {/* ── Quotes ── */}
+        <div className="mb-5 border-y border-[#2E7D32]/20 py-2.5">
           <MotivationalQuotes />
         </div>
 
-        {/* ── Main grid ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* ══ MAIN LAYOUT: left | tree-center | right ══ */}
+        <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr_300px] gap-4 items-start">
 
-          {/* ── LEFT COLUMN: Tree + Stats ── */}
-          <div className="flex flex-col gap-6">
+          {/* ── LEFT COLUMN ── */}
+          <div className="flex flex-col gap-4">
 
-            {/* Tree card */}
-            <div className="rounded-2xl border border-[#2E7D32]/30 bg-[#0a1f16]/80 p-6 flex flex-col items-center gap-4 glow-green"
-              style={{ backdropFilter: 'blur(10px)' }}>
+            {/* Hábitos */}
+            <div className="rounded-2xl border border-[#2E7D32]/30 bg-[#0a1f16]/85 p-4"
+              style={{ backdropFilter: 'blur(12px)' }}>
+              <HabitChecklist
+                habits={state.habits}
+                onToggle={toggleHabit}
+                onAdd={addHabit}
+                onRemove={removeHabit}
+                onUpdate={updateHabit}
+              />
+            </div>
 
-              <MagicTree points={state.points} fruits={state.fruits} />
-
-              {/* Points & progress */}
-              <div className="w-full flex flex-col gap-2 mt-2">
-                <div className="flex justify-between items-baseline">
-                  <span className="shimmer font-playfair text-2xl font-bold">{state.points}</span>
-                  <span className="text-[10px] text-[#81C784] opacity-60 uppercase tracking-widest">pontos de luz</span>
-                </div>
-
-                {/* Stage progress bar */}
-                <div className="h-1.5 rounded-full bg-[#0F3D2E] overflow-hidden">
-                  <motion.div
-                    className="h-full rounded-full"
-                    style={{ background: 'linear-gradient(90deg, #2E7D32, #D4AF37)' }}
-                    animate={{ width: `${progress}%` }}
-                    transition={{ duration: 0.8, ease: 'easeOut' }}
-                  />
-                </div>
-
-                <div className="flex justify-between text-[10px] text-[#81C784] opacity-50">
-                  <span>{currentStageConfig.label}</span>
-                  {stageIndex < TREE_STAGES.length - 1 && (
-                    <span>próx: {TREE_STAGES[stageIndex + 1]?.label}</span>
-                  )}
-                </div>
+            {/* Pontuação */}
+            <div className="rounded-2xl border border-[#2E7D32]/30 bg-[#0a1f16]/85 p-4"
+              style={{ backdropFilter: 'blur(12px)' }}>
+              <h2 className="text-xs font-semibold uppercase tracking-widest text-[#81C784] mb-3">Pontuação</h2>
+              <div className="flex justify-between items-baseline mb-2">
+                <span className="shimmer font-playfair text-3xl font-bold">{state.points}</span>
+                <span className="text-[10px] text-[#81C784] opacity-60 uppercase tracking-widest">pontos de luz</span>
               </div>
-
-              {/* Stats row */}
-              <div className="w-full grid grid-cols-3 gap-2 pt-2 border-t border-[#2E7D32]/20">
+              <div className="h-1.5 rounded-full bg-[#0F3D2E] overflow-hidden mb-1.5">
+                <motion.div
+                  className="h-full rounded-full"
+                  style={{ background: 'linear-gradient(90deg, #2E7D32, #D4AF37)' }}
+                  animate={{ width: `${progress}%` }}
+                  transition={{ duration: 0.8, ease: 'easeOut' }}
+                />
+              </div>
+              <div className="flex justify-between text-[10px] text-[#81C784] opacity-50 mb-3">
+                <span>{currentStageConfig.label}</span>
+                {stageIndex < TREE_STAGES.length - 1 && (
+                  <span>próx: {TREE_STAGES[stageIndex + 1]?.label}</span>
+                )}
+              </div>
+              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#2E7D32]/20">
                 {[
-                  { icon: <TreePine size={12} />, label: 'Frutos', value: state.fruits.length },
-                  { icon: <Star size={12} />, label: 'Dias', value: state.totalDaysCompleted },
-                  { icon: <Leaf size={12} />, label: 'Seguidos', value: state.consecutiveDays },
+                  { icon: <TreePine size={11} />, label: 'Frutos', value: state.fruits.length },
+                  { icon: <Star size={11} />, label: 'Dias', value: state.totalDaysCompleted },
+                  { icon: <Leaf size={11} />, label: 'Seguidos', value: state.consecutiveDays },
                 ].map(({ icon, label, value }) => (
                   <div key={label} className="flex flex-col items-center gap-0.5">
                     <div className="text-[#81C784] opacity-60">{icon}</div>
@@ -314,39 +355,65 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Fruit rewards */}
-            <div className="rounded-2xl border border-[#D4AF37]/20 bg-[#0a1f16]/80 p-5"
-              style={{ backdropFilter: 'blur(10px)' }}>
-              <FruitRewards fruits={state.fruits} consecutiveDays={state.consecutiveDays} />
+            {/* Registro Alimentar */}
+            <div className="rounded-2xl border border-[#2E7D32]/30 bg-[#0a1f16]/85 p-4"
+              style={{ backdropFilter: 'blur(12px)' }}>
+              <FoodLog meals={state.meals} onAdd={addMeal} onRemove={removeMeal} />
+            </div>
+          </div>
+
+          {/* ── CENTER: ÁRVORE ── */}
+          <div className="flex flex-col items-center gap-4">
+
+            {/* Tree — destaque central */}
+            <div className="w-full rounded-3xl border border-[#2E7D32]/40 bg-[#071c14]/70 py-8 px-6 flex flex-col items-center gap-3 relative overflow-hidden"
+              style={{
+                backdropFilter: 'blur(14px)',
+                boxShadow: '0 0 80px rgba(46,125,50,0.10), inset 0 0 100px rgba(7,28,20,0.6)',
+              }}>
+
+              {/* Corner glyphs */}
+              {['top-4 left-5', 'top-4 right-5', 'bottom-4 left-5', 'bottom-4 right-5'].map((pos, i) => (
+                <div key={i} className={`absolute ${pos} text-[#2E7D32]/15 text-base select-none pointer-events-none`}>✦</div>
+              ))}
+
+              {/* Tree scaled up */}
+              <div style={{ transform: 'scale(1.3)', transformOrigin: 'center center', marginTop: 16, marginBottom: 16 }}>
+                <MagicTree points={state.points} fruits={state.fruits} />
+              </div>
+
+              {/* Voltar à semente — subtle */}
+              <button
+                onClick={() => setShowResetSeedConfirm(true)}
+                className="py-1.5 px-5 rounded-xl border border-[#2E7D32]/15 text-[#81C784]/30 text-[10px] tracking-widest uppercase hover:text-[#81C784]/55 hover:border-[#2E7D32]/35 transition-all"
+              >
+                🌱 Voltar à semente
+              </button>
             </div>
 
-            {/* Dream Board */}
-            <div className="rounded-2xl border border-[#D4AF37]/20 bg-[#0a1f16]/80 p-5 glow-gold"
-              style={{ backdropFilter: 'blur(10px)' }}>
+            {/* Novo dia button */}
+            <button
+              onClick={() => setShowResetConfirm(true)}
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-[#2E7D32]/35 bg-[#0a1f16]/80 text-[#81C784] text-sm hover:bg-[#1B5E20]/25 transition-all"
+              style={{ backdropFilter: 'blur(10px)' }}
+            >
+              <RefreshCw size={14} />
+              Encerrar o Dia
+            </button>
+          </div>
+
+          {/* ── RIGHT COLUMN ── */}
+          <div className="flex flex-col gap-4">
+
+            {/* Quadro dos Sonhos */}
+            <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0a1f16]/85 p-4 glow-gold"
+              style={{ backdropFilter: 'blur(12px)' }}>
               <DreamBoard images={dreamImages} />
             </div>
-          </div>
 
-          {/* ── CENTER COLUMN: Habits ── */}
-          <div className="flex flex-col gap-6">
-            <div className="rounded-2xl border border-[#2E7D32]/30 bg-[#0a1f16]/80 p-5 flex-1"
-              style={{ backdropFilter: 'blur(10px)' }}>
-              <HabitChecklist
-                habits={state.habits}
-                onToggle={toggleHabit}
-                onAdd={addHabit}
-                onRemove={removeHabit}
-                onUpdate={updateHabit}
-              />
-            </div>
-          </div>
-
-          {/* ── RIGHT COLUMN: Food + Goals ── */}
-          <div className="flex flex-col gap-6">
-
-            {/* Physical goals */}
-            <div className="rounded-2xl border border-[#2E7D32]/30 bg-[#0a1f16]/80 p-5"
-              style={{ backdropFilter: 'blur(10px)' }}>
+            {/* Metas Físicas */}
+            <div className="rounded-2xl border border-[#2E7D32]/30 bg-[#0a1f16]/85 p-4"
+              style={{ backdropFilter: 'blur(12px)' }}>
               <PhysicalGoals
                 goals={state.physicalGoals}
                 dailyProtein={dailyProtein}
@@ -354,21 +421,16 @@ export default function Home() {
               />
             </div>
 
-            {/* Food log */}
-            <div className="rounded-2xl border border-[#2E7D32]/30 bg-[#0a1f16]/80 p-5"
-              style={{ backdropFilter: 'blur(10px)' }}>
-              <FoodLog
-                meals={state.meals}
-                onAdd={addMeal}
-                onRemove={removeMeal}
-              />
+            {/* Meus Frutos */}
+            <div className="rounded-2xl border border-[#D4AF37]/20 bg-[#0a1f16]/85 p-4"
+              style={{ backdropFilter: 'blur(12px)' }}>
+              <FruitRewards fruits={state.fruits} consecutiveDays={state.consecutiveDays} />
             </div>
           </div>
 
         </div>
 
-        {/* Footer */}
-        <footer className="mt-12 text-center text-[10px] text-[#81C784] opacity-30 tracking-widest uppercase">
+        <footer className="mt-10 text-center text-[10px] text-[#81C784] opacity-25 tracking-widest uppercase">
           A semente cresce em silêncio. ✦ Com fé em Deus, tudo floresce.
         </footer>
       </div>
