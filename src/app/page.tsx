@@ -73,6 +73,37 @@ export default function Home() {
     });
   }, []);
 
+  const addHabit = useCallback((habit: import('@/lib/types').Habit) => {
+    setState((prev) => prev ? { ...prev, habits: [...prev.habits, habit] } : prev);
+  }, []);
+
+  const removeHabit = useCallback((id: string) => {
+    setState((prev) => {
+      if (!prev) return prev;
+      const habit = prev.habits.find((h) => h.id === id);
+      const pointsDelta = habit?.completed ? -habit.points : 0;
+      return {
+        ...prev,
+        habits: prev.habits.filter((h) => h.id !== id),
+        points: Math.max(0, prev.points + pointsDelta),
+      };
+    });
+  }, []);
+
+  const updateHabit = useCallback((updated: import('@/lib/types').Habit) => {
+    setState((prev) => {
+      if (!prev) return prev;
+      const old = prev.habits.find((h) => h.id === updated.id);
+      // Adjust points if the habit was completed and points changed
+      const pointsDelta = old?.completed ? updated.points - (old?.points ?? 0) : 0;
+      return {
+        ...prev,
+        habits: prev.habits.map((h) => h.id === updated.id ? updated : h),
+        points: Math.max(0, prev.points + pointsDelta),
+      };
+    });
+  }, []);
+
   const addMeal = useCallback((meal: Meal) => {
     setState((prev) => prev ? { ...prev, meals: [...prev.meals, meal] } : prev);
   }, []);
@@ -300,7 +331,13 @@ export default function Home() {
           <div className="flex flex-col gap-6">
             <div className="rounded-2xl border border-[#2E7D32]/30 bg-[#0a1f16]/80 p-5 flex-1"
               style={{ backdropFilter: 'blur(10px)' }}>
-              <HabitChecklist habits={state.habits} onToggle={toggleHabit} />
+              <HabitChecklist
+                habits={state.habits}
+                onToggle={toggleHabit}
+                onAdd={addHabit}
+                onRemove={removeHabit}
+                onUpdate={updateHabit}
+              />
             </div>
           </div>
 
